@@ -197,6 +197,7 @@ docker stack deploy -c supabase/docker-compose.yml supabase
 | Login do Studio rejeitado | basic-auth do Kong | usar `DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD` |
 | Senhas de roles não batem | `roles.sql` roda só no **init** do volume novo | trocar `POSTGRES_PASSWORD` exige recriar o volume `db-data` (ou `ALTER USER` manual) |
 | Logs vazios no Studio | `vector` roteia por `container_name` fixo; em Swarm os nomes têm sufixo de task | ajustar `config/vector.yml` (regras `router`) para os nomes reais, ou tolerar logs parciais |
+| Standalone: `kong` com "error parsing declarative config", `vector` com "Is a directory", senhas de roles erradas | bind mount de `./config` num ambiente com agent: o Portainer CE clona o repo no servidor dele e o host cria diretórios vazios | a variante `docker-compose.standalone.yml` embute os arquivos em `configs:` (sem bind mount); ao mudar `./config/`, replicar lá |
 | `db` não inicia em multi-worker | volume local em outro nó | fixar `db` (e `storage`/`imgproxy`) via `WORKER_HOSTNAME` + constraint `node.hostname` |
 
 ## Segurança
