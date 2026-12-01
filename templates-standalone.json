@@ -1445,7 +1445,7 @@
       "type": 3,
       "title": "supabase — backend self-hosted",
       "name": "supabase",
-      "description": "Supabase self-hosted (Postgres + Studio + Kong/API + Auth + REST + Realtime + Storage + Functions...). Studio e API expostos via Traefik v3.",
+      "description": "Supabase self-hosted (Postgres + Studio + Kong/API + Auth + REST + Realtime + Storage + Functions...). API e Studio publicados pelo Kong via Traefik v3 (Studio atrás de basic-auth).",
       "note": "Adaptacao best-effort. Gere as chaves (JWT_SECRET, ANON_KEY, SERVICE_ROLE_KEY etc.) conforme a doc da Supabase antes do deploy. Veja o README. <a href=\"https://github.com/marcelofmatos/portainer-stacks/blob/main/supabase/README.md\" target=\"_blank\">📖 Documentação da stack</a>",
       "categories": [
         "database",
@@ -1461,14 +1461,9 @@
       },
       "env": [
         {
-          "name": "SUPABASE_STUDIO_FQDN",
-          "label": "Dominio do Studio",
-          "description": "Ex.: studio.exemplo.com"
-        },
-        {
           "name": "SUPABASE_API_FQDN",
-          "label": "Dominio da API",
-          "description": "Ex.: api.exemplo.com"
+          "label": "Dominio (API + Studio)",
+          "description": "Ex.: supabase.exemplo.com — API em /rest/v1, /auth/v1... e o Studio em / (basic-auth)"
         },
         {
           "name": "POSTGRES_PASSWORD",

@@ -1,7 +1,7 @@
 # supabase — Supabase self-hosted (Docker Swarm)
 
 **Supabase** (backend Postgres + Auth + REST/GraphQL + Realtime + Storage + Edge Functions +
-Studio) publicado via Traefik v3 com TLS. **Apenas o Studio e a API (Kong)** são expostos; os
+Studio) publicado via Traefik v3 com TLS. **Apenas o Kong** é exposto (API + Studio); os
 demais serviços ficam só na rede interna.
 
 > ⚠️ **ADAPTAÇÃO best-effort do compose oficial** (github.com/supabase/supabase, pasta `docker/`)
@@ -16,8 +16,8 @@ demais serviços ficam só na rede interna.
 
 | Serviço | Imagem | Papel | Exposto |
 |---|---|---|---|
-| `studio` | `supabase/studio` | Dashboard web | sim (Traefik, `SUPABASE_STUDIO_FQDN`) |
-| `kong` | `kong` | API gateway (entrada de toda a API) | sim (Traefik, `SUPABASE_API_FQDN`) |
+| `studio` | `supabase/studio` | Dashboard web | via Kong em `/` (basic-auth), sem router próprio |
+| `kong` | `kong` | API gateway (entrada da API e do Studio) | sim (Traefik, `SUPABASE_API_FQDN`) |
 | `auth` | `supabase/gotrue` | Autenticação (JWT, e-mail, OAuth) | interno |
 | `rest` | `postgrest/postgrest` | API REST/GraphQL automática | interno |
 | `realtime` | `supabase/realtime` | Subscriptions websocket | interno |
@@ -33,9 +33,9 @@ demais serviços ficam só na rede interna.
 
 ```mermaid
 flowchart LR
-    usuario((Usuário)) -->|HTTPS API/Studio FQDN| traefik[Traefik · web]
+    usuario((Usuário)) -->|HTTPS SUPABASE_API_FQDN| traefik[Traefik · web]
     traefik --> kong[kong · gateway]
-    traefik --> studio[studio]
+    kong -->|/ · basic-auth| studio[studio]
     kong --> auth[auth · GoTrue]
     kong --> rest[rest · PostgREST]
     kong --> storage[storage]
@@ -71,12 +71,11 @@ flowchart LR
 ### FQDNs / proxy
 | Variável | Obrigatória | Default | Descrição |
 |---|---|---|---|
-| `SUPABASE_STUDIO_FQDN` | sim | — | domínio público do Studio (ex.: `studio.exemplo.com`) |
-| `SUPABASE_API_FQDN` | sim | — | domínio público da API/Kong (ex.: `api.exemplo.com`) |
+| `SUPABASE_API_FQDN` | sim | — | domínio público do Kong: API e Studio (ex.: `supabase.exemplo.com`) |
 | `PROXY_NET` | não | `web` | rede externa do Traefik |
 | `SUPABASE_PUBLIC_URL` | não | `https://${SUPABASE_API_FQDN}` | URL pública da API (usada pelo Studio) |
 | `API_EXTERNAL_URL` | não | `https://${SUPABASE_API_FQDN}` | URL externa da API (usada pelo Auth) |
-| `SITE_URL` | não | `https://${SUPABASE_STUDIO_FQDN}` | URL do app para redirects do Auth |
+| `SITE_URL` | não | `https://${SUPABASE_API_FQDN}` | URL do app para redirects do Auth |
 | `ADDITIONAL_REDIRECT_URLS` | não | (vazio) | URLs adicionais de redirect do Auth |
 
 ### Banco / API
@@ -131,7 +130,7 @@ flowchart LR
 - **Hardware mínimo:** 2 vCPU · 4 GB RAM · 40 GB disco
 - **Hardware ideal:** 4 vCPU · 8 GB RAM · 80 GB disco
 - Docker Swarm inicializado; stack `balancer` (Traefik) e rede `web` ativas.
-- DNS de `SUPABASE_STUDIO_FQDN` e `SUPABASE_API_FQDN` apontando para o host.
+- DNS de `SUPABASE_API_FQDN` apontando para o host.
 - Arquivos de config em `./config/` (o Portainer clona o repo, então os caminhos relativos
   `./config/...` funcionam no deploy a partir de Git/App Template).
 
@@ -166,15 +165,15 @@ flowchart LR
 
 ## Uso
 1. Deploy da stack `balancer` (Traefik) primeiro.
-2. Suba a stack `supabase` informando as variáveis (no mínimo os 9 segredos + os 2 FQDNs).
-3. Acesse o **Studio** em `https://SUPABASE_STUDIO_FQDN` (login = `DASHBOARD_USERNAME` /
+2. Suba a stack `supabase` informando as variáveis (no mínimo os 9 segredos + o FQDN).
+3. Acesse o **Studio** em `https://SUPABASE_API_FQDN/` (login = `DASHBOARD_USERNAME` /
    `DASHBOARD_PASSWORD`, via basic-auth do Kong).
 4. A **API** fica em `https://SUPABASE_API_FQDN` (REST: `/rest/v1/`, Auth: `/auth/v1/`,
    Realtime: `/realtime/v1/`, Storage: `/storage/v1/`, Functions: `/functions/v1/`).
 
 Deploy manual (alternativa):
 ```bash
-export SUPABASE_STUDIO_FQDN=studio.exemplo.com SUPABASE_API_FQDN=api.exemplo.com
+export SUPABASE_API_FQDN=supabase.exemplo.com
 export POSTGRES_PASSWORD=... JWT_SECRET=... ANON_KEY=... SERVICE_ROLE_KEY=... \
        DASHBOARD_USERNAME=admin DASHBOARD_PASSWORD=... SECRET_KEY_BASE=... \
        VAULT_ENC_KEY=... LOGFLARE_API_KEY=...
@@ -202,6 +201,8 @@ docker stack deploy -c supabase/docker-compose.yml supabase
 
 ## Segurança
 - Os 9 segredos **não** ficam no repositório — passe-os como variáveis da stack no Portainer.
-- O Studio é protegido por basic-auth no Kong; ainda assim, considere restrição de IP / forward-auth
-  (stack `authelia`) no Traefik para o `SUPABASE_STUDIO_FQDN`.
+- O Studio **não tem login próprio** e, via `meta`, tem acesso total ao banco. Por isso ele não
+  tem router no Traefik: só é alcançado pelo Kong (rota `dashboard` em `/`), atrás do basic-auth
+  (`DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD`). Considere ainda restrição de IP / forward-auth
+  (stack `authelia`) no router `supabase-api`.
 - A porta do PostgreSQL **não** é publicada no host (acesso só pela rede interna `default`).

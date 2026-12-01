@@ -2,7 +2,8 @@
 #
 # ADAPTAÇÃO best-effort do compose oficial (github.com/supabase/supabase, docker/) para Swarm.
 # Proxy: Traefik v3 na rede externa `web`, TLS Let's Encrypt (certresolver=letsencryptresolver).
-# Exposição: APENAS Studio (Host SUPABASE_STUDIO_FQDN) e Kong/API (Host SUPABASE_API_FQDN).
+# Exposição: APENAS o Kong (Host SUPABASE_API_FQDN). O Studio é servido pelo Kong em `/`,
+#   atrás do basic-auth (DASHBOARD_USERNAME/PASSWORD) — não tem router próprio no Traefik.
 # Os demais serviços (db/auth/rest/realtime/storage/...) ficam só na rede interna `default`.
 #
 # Arquivos de config são montados de ./config/... (o Portainer clona o repo, então o caminho
@@ -47,24 +48,10 @@ services:
       NEXT_ANALYTICS_BACKEND_PROVIDER: postgres
     networks:
       - default
-      - web
-    # Acesso direto opcional (modo host publica 3000 no nó, sem passar pelo Traefik).
-    # Descomente se precisar bypassar o proxy. Veja a nota no README sobre segurança.
-    # ports:                 # sugestão: 8156 -> porta 3000 do container
-    #   - target: 3000
-    #     published: ${SUPABASE_STUDIO_EXTERNAL_PORT:-8156}
-    #     mode: host
+    # Sem router no Traefik: o Studio não tem login próprio e daria acesso total ao banco.
+    # Ele é publicado pelo Kong (rota `dashboard` em `/`, com basic-auth) em SUPABASE_API_FQDN.
     deploy:
       <<: *deploy-worker
-      labels:
-        - traefik.enable=true
-        - traefik.http.routers.supabase-studio.rule=Host(`${SUPABASE_STUDIO_FQDN}`)
-        - traefik.http.routers.supabase-studio.entrypoints=websecure
-        - traefik.http.routers.supabase-studio.tls=true
-        - traefik.http.routers.supabase-studio.tls.certresolver=letsencryptresolver
-        - traefik.http.services.supabase-studio.loadbalancer.server.port=3000
-        - caddy=${SUPABASE_STUDIO_FQDN}
-        - caddy.reverse_proxy={{upstreams 3000}}
 
   kong:
     image: kong:${KONG_IMAGE_TAG:-2.8.1}
@@ -112,7 +99,7 @@ services:
       API_EXTERNAL_URL: ${API_EXTERNAL_URL:-https://${SUPABASE_API_FQDN}}
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-postgres}
-      GOTRUE_SITE_URL: ${SITE_URL:-https://${SUPABASE_STUDIO_FQDN}}
+      GOTRUE_SITE_URL: ${SITE_URL:-https://${SUPABASE_API_FQDN}}
       GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS:-}
       GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
       GOTRUE_JWT_ADMIN_ROLES: service_role
