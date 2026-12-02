@@ -3,8 +3,11 @@
 # Os arquivos de ./config/ vão EMBUTIDOS em `configs:` (content, com $ escapado como $$), no fim do arquivo:
 # o Portainer CE com agent clona o repo no servidor dele, e bind mount de ./config viraria diretório
 # vazio no host. Ao mudar algo em ./config/, replique aqui.
+# Todo serviço usa `dns_search: .`: se o host tiver `search <dominio>` no resolv.conf (ex.: `search com`),
+# nomes curtos como `db`/`rest`/`studio` virariam db.com/rest.com/studio.com, que são sites reais na internet.
 services:
   studio:
+    dns_search: .
     restart: unless-stopped
     image: supabase/studio:${STUDIO_IMAGE_TAG:-20240422-5cf8f30}
     environment:
@@ -25,8 +28,6 @@ services:
     # Sem router no Traefik: o Studio não tem login próprio e daria acesso total ao banco.
     # Ele é publicado pelo Kong (rota `dashboard` em `/`, com basic-auth) em SUPABASE_API_FQDN.
   kong:
-    # Ignora o `search` do resolv.conf do host: com `search com`, o resolvedor do Kong trocava
-    # `studio`/`rest`/`storage` por studio.com/rest.com/storage.com (sites reais na internet).
     dns_search: .
     configs:
     - source: kong
@@ -63,6 +64,7 @@ services:
     - caddy.reverse_proxy={{upstreams 8000}}
     - traefik.docker.network=${PROXY_NET:-web}
   auth:
+    dns_search: .
     restart: unless-stopped
     image: supabase/gotrue:${GOTRUE_IMAGE_TAG:-v2.149.0}
     environment:
@@ -97,6 +99,7 @@ services:
     networks:
     - default
   rest:
+    dns_search: .
     restart: unless-stopped
     image: postgrest/postgrest:${POSTGREST_IMAGE_TAG:-v12.0.1}
     environment:
@@ -111,6 +114,7 @@ services:
     networks:
     - default
   realtime:
+    dns_search: .
     restart: unless-stopped
     image: supabase/realtime:${REALTIME_IMAGE_TAG:-v2.28.32}
     environment:
@@ -137,6 +141,7 @@ services:
         aliases:
         - realtime-dev.supabase-realtime
   storage:
+    dns_search: .
     restart: unless-stopped
     image: supabase/storage-api:${STORAGE_IMAGE_TAG:-v1.0.6}
     environment:
@@ -158,6 +163,7 @@ services:
     networks:
     - default
   imgproxy:
+    dns_search: .
     restart: unless-stopped
     image: darthsim/imgproxy:${IMGPROXY_IMAGE_TAG:-v3.8.0}
     environment:
@@ -170,6 +176,7 @@ services:
     networks:
     - default
   meta:
+    dns_search: .
     restart: unless-stopped
     image: supabase/postgres-meta:${POSTGRES_META_IMAGE_TAG:-v0.80.0}
     environment:
@@ -182,6 +189,7 @@ services:
     networks:
     - default
   functions:
+    dns_search: .
     configs:
     - source: functions_main
       target: /home/deno/functions/main/index.ts
@@ -201,6 +209,7 @@ services:
     networks:
     - default
   analytics:
+    dns_search: .
     restart: unless-stopped
     image: supabase/logflare:${LOGFLARE_IMAGE_TAG:-1.4.0}
     environment:
@@ -221,6 +230,7 @@ services:
     networks:
     - default
   db:
+    dns_search: .
     configs:
     - source: db_realtime
       target: /docker-entrypoint-initdb.d/migrations/99-realtime.sql
@@ -257,6 +267,7 @@ services:
     networks:
     - default
   vector:
+    dns_search: .
     configs:
     - source: vector
       target: /etc/vector/vector.yml

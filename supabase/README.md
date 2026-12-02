@@ -198,7 +198,7 @@ docker stack deploy -c supabase/docker-compose.yml supabase
 | Senhas de roles não batem | `roles.sql` roda só no **init** do volume novo | trocar `POSTGRES_PASSWORD` exige recriar o volume `db-data` (ou `ALTER USER` manual) |
 | Logs vazios no Studio | `vector` roteia por `container_name` fixo; em Swarm os nomes têm sufixo de task | ajustar `config/vector.yml` (regras `router`) para os nomes reais, ou tolerar logs parciais |
 | Standalone: `kong` com "error parsing declarative config", `vector` com "Is a directory", senhas de roles erradas | bind mount de `./config` num ambiente com agent: o Portainer CE clona o repo no servidor dele e o host cria diretórios vazios | a variante `docker-compose.standalone.yml` embute os arquivos em `configs:` (sem bind mount); ao mudar `./config/`, replicar lá |
-| Kong: `upstream timed out` para um IP público (ex.: `76.76.21.21:3000`) em `/`, `/rest/v1`, `/storage/v1` | o host tem `search <dominio>` no `resolv.conf` e o resolvedor do Kong tenta `studio.<dominio>` antes do container | o standalone já usa `dns_search: .` no `kong`; corrija também o `search` do host |
+| Kong com `upstream timed out` para IP público (ex.: `76.76.21.21:3000`) / `auth` preso conectando em `db.com:5432` | o host tem `search <dominio>` no `resolv.conf` e `db`/`studio`/`rest` viram `db.<dominio>`... | o standalone usa `dns_search: .` em todos os serviços; corrija também o `search` do host |
 | `db` não inicia em multi-worker | volume local em outro nó | fixar `db` (e `storage`/`imgproxy`) via `WORKER_HOSTNAME` + constraint `node.hostname` |
 
 ## Segurança
