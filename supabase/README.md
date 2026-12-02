@@ -74,6 +74,7 @@ flowchart LR
 | `SUPABASE_API_FQDN` | sim | — | domínio público do Kong: API e Studio (ex.: `supabase.exemplo.com`) |
 | `PROXY_NET` | não | `web` | rede externa do Traefik |
 | `SUPABASE_DASHBOARD_MIDDLEWARE` | não | `supabase-dashboard-noop` | middleware do Traefik aplicado só ao painel (`/`), ex.: `authelia@docker`. As rotas da API (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`, `/functions/v1`, `/graphql/v1`, `/analytics/v1`, `/pg`) usam o router `supabase-api`, sem ele |
+| `SUPABASE_DASHBOARD_BASIC_AUTH` | não | `true` | `false` desliga o basic-auth do Kong no painel (as rotas da API continuam com `apikey`). **Só use `false` com `SUPABASE_DASHBOARD_MIDDLEWARE` apontando para outro login** (ex.: `authelia@docker`): sem os dois, o Studio fica aberto com acesso total ao banco |
 | `SUPABASE_PUBLIC_URL` | não | `https://${SUPABASE_API_FQDN}` | URL pública da API (usada pelo Studio) |
 | `API_EXTERNAL_URL` | não | `https://${SUPABASE_API_FQDN}` | URL externa da API (usada pelo Auth) |
 | `SITE_URL` | não | `https://${SUPABASE_API_FQDN}` | URL do app para redirects do Auth |

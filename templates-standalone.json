@@ -1517,6 +1517,23 @@
           "default": "supabase-dashboard-noop"
         },
         {
+          "name": "SUPABASE_DASHBOARD_BASIC_AUTH",
+          "label": "Senha do Kong no painel",
+          "description": "Basic-auth do Kong (DASHBOARD_USERNAME/PASSWORD) no painel. Só desligue se o painel já estiver protegido por outro login (ex.: SUPABASE_DASHBOARD_MIDDLEWARE=authelia@docker).",
+          "default": "true",
+          "select": [
+            {
+              "text": "Sim",
+              "value": "true",
+              "default": true
+            },
+            {
+              "text": "Não (só com outro login no Traefik)",
+              "value": "false"
+            }
+          ]
+        },
+        {
           "name": "PROXY_NET",
           "label": "Rede do proxy",
           "default": "web"

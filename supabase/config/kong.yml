@@ -236,6 +236,8 @@ services:
           - /
     plugins:
       - name: cors
+      # SUPABASE_DASHBOARD_BASIC_AUTH=false desliga (ex.: painel já protegido por forward-auth no Traefik)
       - name: basic-auth
+        enabled: $DASHBOARD_BASIC_AUTH
         config:
           hide_credentials: true
