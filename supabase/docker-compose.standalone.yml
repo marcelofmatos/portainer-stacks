@@ -12,6 +12,9 @@ services:
     image: supabase/studio:${STUDIO_IMAGE_TAG:-20240422-5cf8f30}
     environment:
       STUDIO_PG_META_URL: http://meta:8080
+      # Next.js escuta no HOSTNAME; o default do Docker (id do container) deixa o healthcheck da
+      # imagem (fetch em localhost:3000) sempre falhando. 0.0.0.0 = todas as interfaces.
+      HOSTNAME: 0.0.0.0
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       DEFAULT_ORGANIZATION_NAME: ${STUDIO_DEFAULT_ORGANIZATION:-Default Organization}
       DEFAULT_PROJECT_NAME: ${STUDIO_DEFAULT_PROJECT:-Default Project}
