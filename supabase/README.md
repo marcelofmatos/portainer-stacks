@@ -197,6 +197,9 @@ docker stack deploy -c supabase/docker-compose.yml supabase
 | Studio carrega mas API falha | `kong` não subiu / `ANON_KEY` incoerente com `JWT_SECRET` | conferir logs do `kong` e regenerar as chaves a partir do mesmo `JWT_SECRET` |
 | `auth`/`rest`/`storage` reiniciando no 1º deploy | `db`/`analytics` ainda inicializando (Swarm não honra `depends_on healthy`) | aguardar; o restart automático estabiliza após o `db` ficar pronto |
 | Login do Studio rejeitado | basic-auth do Kong | usar `DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD` |
+| Painel com forward-auth (ex.: Authelia em `SUPABASE_DASHBOARD_MIDDLEWARE`) pede **dois logins**; `Kong Error: Invalid authentication credentials` ao digitar o usuário do provedor de login na janela do navegador; ou `401` com `realm="Authorization Required"` depois de digitar a senha do Kong | as duas camadas usam o cabeçalho `Authorization`: a janela do navegador é o basic-auth do Kong, e o Authelia ≥ 4.38 também tenta validar esse cabeçalho como credencial própria | com outro login na frente, desligar a senha do Kong: `SUPABASE_DASHBOARD_BASIC_AUTH=false` (a API segue com `apikey`). Para manter as duas camadas, configurar o Authelia para aceitar só o cookie (`server.endpoints.authz.forward-auth.authn_strategies: [{name: CookieSession}]`) |
+| Mudou uma variável que vai para `configs:` (ex.: `SUPABASE_DASHBOARD_BASIC_AUTH`) ou o conteúdo de um `configs:`, fez *Update the stack* e nada mudou; o container segue com o *uptime* antigo | o Compose não recria o container quando só o conteúdo de um `configs:` muda, e no standalone o arquivo é copiado para dentro do container na criação | recriar só o serviço: remover o container (ex.: o do `kong`) e aplicar a stack de novo, ou `docker compose up -d --force-recreate kong`. Conferir com `docker exec <kong> grep -n enabled /home/kong/kong.yml` |
+| *Pull and redeploy* sumiu da stack; mudanças novas do repositório não chegam | a stack foi editada no **editor** do Portainer, o que a desvincula do Git; o compose salvo é uma cópia daquele momento e pode ficar sem linhas que vieram depois no repo | comparar o compose da stack com o do repo antes de qualquer update e colar o do repo no editor; para voltar ao Git é preciso recriar a stack ligada ao repositório (derruba os containers no `compose down`; os volumes ficam) |
 | Senhas de roles não batem | `roles.sql` roda só no **init** do volume novo | trocar `POSTGRES_PASSWORD` exige recriar o volume `db-data` (ou `ALTER USER` manual) |
 | Logs vazios no Studio | `vector` roteia por `container_name` fixo; em Swarm os nomes têm sufixo de task | ajustar `config/vector.yml` (regras `router`) para os nomes reais, ou tolerar logs parciais |
 | Standalone: `kong` com "error parsing declarative config", `vector` com "Is a directory", senhas de roles erradas | bind mount de `./config` num ambiente com agent: o Portainer CE clona o repo no servidor dele e o host cria diretórios vazios | a variante `docker-compose.standalone.yml` embute os arquivos em `configs:` (sem bind mount); ao mudar `./config/`, replicar lá |
@@ -207,6 +210,8 @@ docker stack deploy -c supabase/docker-compose.yml supabase
 - Os 9 segredos **não** ficam no repositório — passe-os como variáveis da stack no Portainer.
 - O Studio **não tem login próprio** e, via `meta`, tem acesso total ao banco. Por isso ele não
   tem router no Traefik: só é alcançado pelo Kong (rota `dashboard` em `/`), atrás do basic-auth
-  (`DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD`). Considere ainda restrição de IP / forward-auth
-  (stack `authelia`) no router `supabase-api`.
+  (`DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD`). Para um login de verdade no painel, use forward-auth
+  só no router do painel (`SUPABASE_DASHBOARD_MIDDLEWARE`, ex.: `authelia@docker`); aí a senha do
+  Kong pode sair (`SUPABASE_DASHBOARD_BASIC_AUTH=false`). **Nunca** use `false` sem um middleware
+  de login: o Studio fica aberto com acesso total ao banco.
 - A porta do PostgreSQL **não** é publicada no host (acesso só pela rede interna `default`).
