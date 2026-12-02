@@ -86,10 +86,22 @@ services:
       <<: *deploy-worker
       labels:
         - traefik.enable=true
-        - traefik.http.routers.supabase-api.rule=Host(`${SUPABASE_API_FQDN}`)
+        # API: só os prefixos usados por apps/webhooks (apikey). Nunca passa pelo middleware do painel.
+        - traefik.http.routers.supabase-api.rule=Host(`${SUPABASE_API_FQDN}`) && (PathPrefix(`/auth/v1/`) || PathPrefix(`/rest/v1/`) || PathPrefix(`/graphql/v1`) || PathPrefix(`/realtime/v1/`) || PathPrefix(`/storage/v1/`) || PathPrefix(`/functions/v1/`) || PathPrefix(`/analytics/v1/`) || PathPrefix(`/pg/`))
+        - traefik.http.routers.supabase-api.priority=100
+        - traefik.http.routers.supabase-api.service=supabase-api
         - traefik.http.routers.supabase-api.entrypoints=websecure
         - traefik.http.routers.supabase-api.tls=true
         - traefik.http.routers.supabase-api.tls.certresolver=letsencryptresolver
+        # Painel (Studio pelo Kong em "/"): middleware opcional, ex.: authelia@docker (forward-auth).
+        - traefik.http.routers.supabase-dashboard.rule=Host(`${SUPABASE_API_FQDN}`)
+        - traefik.http.routers.supabase-dashboard.priority=1
+        - traefik.http.routers.supabase-dashboard.service=supabase-api
+        - traefik.http.routers.supabase-dashboard.middlewares=${SUPABASE_DASHBOARD_MIDDLEWARE:-supabase-dashboard-noop}
+        - traefik.http.routers.supabase-dashboard.entrypoints=websecure
+        - traefik.http.routers.supabase-dashboard.tls=true
+        - traefik.http.routers.supabase-dashboard.tls.certresolver=letsencryptresolver
+        - traefik.http.middlewares.supabase-dashboard-noop.headers.customrequestheaders.X-Supabase-Dashboard=1
         - traefik.http.services.supabase-api.loadbalancer.server.port=8000
         - caddy=${SUPABASE_API_FQDN}
         - caddy.reverse_proxy={{upstreams 8000}}

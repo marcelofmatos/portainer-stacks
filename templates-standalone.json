@@ -1511,6 +1511,12 @@
           "description": "Chave do analytics/vector"
         },
         {
+          "name": "SUPABASE_DASHBOARD_MIDDLEWARE",
+          "label": "Middleware do painel (opcional)",
+          "description": "Ex.: authelia@docker (forward-auth). Padrão: nenhum extra, o painel fica só com o basic-auth do Kong. Rotas da API nunca passam por ele.",
+          "default": "supabase-dashboard-noop"
+        },
+        {
           "name": "PROXY_NET",
           "label": "Rede do proxy",
           "default": "web"
