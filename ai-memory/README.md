@@ -113,6 +113,75 @@ docker run --rm -v <volume-antigo>:/from:ro -v ai-memory_ai-memory-data:/to alpi
 Se o `/data/config.toml` antigo apontar o token para um arquivo do host, remova essa entrada —
 na stack o token vem de `AI_MEMORY_AUTH_TOKEN`.
 
+## Busca em português: achados e sugestões
+
+Testes feitos em dezembro de 2026 numa instância própria (3.2.9 e 3.6.7, 158 páginas, quase
+tudo em português). A amostra é pequena, 11 perguntas com a página esperada definida antes:
+use como indício, não como benchmark.
+
+### Achados
+
+- **`memory_query` com `global=true` é só textual (FTS5)**, inclusive na 3.6.7. Embeddings só
+  entram nas buscas por projeto ou com `scopes` (até 25 projetos).
+- **Stopwords padrão são só em inglês.** "de", "que", "para" entram na busca e distorcem o
+  ranking.
+- **A busca textual não trata plural nem sinônimo.** Acentos não atrapalham.
+- **O modelo local padrão (`all-MiniLM-L6-v2`) é fraco em português.** Desde a 3.6.0 existe o
+  `intfloat/multilingual-e5-small`, também local e sem custo de API.
+
+| Com `scopes` (3.6.7, stopwords em português) | Top 5 | Top 10 | RAM do container |
+|---|---|---|---|
+| `all-MiniLM-L6-v2` | 3 de 11 | 7 de 11 | ~140 MB |
+| **`multilingual-e5-small`** | 4 de 11 | **9 de 11** | ~870 MB |
+| `all-MiniLM-L6-v2`, `observation_stream = false` | 5 de 11 | 6 de 11 | não medida |
+| `multilingual-e5-small`, `observation_stream = false` | **7 de 11** | 7 de 11 | não medida |
+
+A busca devolve 10 resultados por padrão e o agente lê a lista toda, então o top 10 pesou mais
+na escolha: e5 com as observações ligadas. Sem elas, algumas páginas sobem e outras somem.
+
+### Sugestões
+
+1. **Configurar stopwords e modelo.** O compose desta stack **ainda não repassa** as variáveis
+   abaixo: defini-las só no Portainer não tem efeito. Acrescente-as em `environment:` do serviço:
+
+   | Variável | Valor sugerido |
+   |---|---|
+   | `AI_MEMORY_EMBEDDING_PROVIDER` | `local` |
+   | `AI_MEMORY_EMBEDDING_MODEL` | `intfloat/multilingual-e5-small` (3.6.0+, download de ~470 MB) |
+   | `AI_MEMORY_SEARCH_FTS_STOPWORDS` | lista abaixo |
+
+   A lista **substitui** a embutida, por isso repete o inglês. Inclua as formas com e sem acento
+   e deixe de fora palavras que mudam o sentido ("sem", "não", "sobre"):
+
+   ```text
+   a,an,and,are,as,at,be,been,but,by,can,could,did,do,does,for,from,had,has,have,how,i,if,in,is,it,its,me,my,of,on,or,our,she,should,so,that,the,their,them,they,this,to,was,we,were,what,when,where,which,who,why,will,with,would,you,your,o,os,um,uma,uns,umas,de,da,das,dos,e,é,em,na,nas,no,nos,ao,aos,à,às,pra,pro,para,por,pela,pelas,pelo,pelos,com,que,se,como,qual,quais,quem,quando,onde,porque,eu,ele,ela,eles,elas,você,voce,vocês,voces,nós,meu,minha,meus,minhas,seu,sua,seus,suas,te,lhe,isso,isto,esse,essa,esses,essas,este,esta,estes,estas,aquele,aquela,aqui,ali,já,ja,também,tambem,só,mas,ou,ser,são,foi,era,está,estão,estao,estava,tem,têm,tinha,ter,faço,faco,fazer,posso,pode
+   ```
+
+2. **Refazer os vetores ao trocar de modelo.** O servidor ignora os vetores do modelo anterior.
+   Na 3.6.7 ele os refaz ao subir; para forçar, rode por projeto, no nó do container:
+
+   ```bash
+   docker exec <container> ai-memory embed --force --workspace default --project <projeto>
+   docker exec <container> ai-memory status   # conferir "0 latest pages missing"
+   ```
+
+   A RAM passou de 1,5 GB ao refazer tudo e só voltou a ~870 MB depois de reiniciar o container.
+   Considere isso ao definir limite de memória.
+
+3. **Orientar o agente.** Busca global com 2 a 4 palavras-chave e variações (singular, plural,
+   sinônimo), nunca a frase inteira. Se não bastar, repetir com `scopes` nos projetos prováveis.
+
+4. **Fixar `AI_MEMORY_IMAGE_TAG` e fazer backup antes de atualizar.** Uma versão antiga não abre
+   um banco já migrado (a 3.2.9 recusa o da 3.6.7): voltar só a tag não basta, é preciso
+   restaurar o backup. Com o container no ar:
+
+   ```bash
+   docker exec <container> ai-memory backup --to /tmp/backup.tar.gz
+   docker cp <container>:/tmp/backup.tar.gz . && docker exec <container> rm /tmp/backup.tar.gz
+   ```
+
+   O arquivo contém as memórias: guarde-o como dado sensível.
+
 ## Segurança
 
 - **Token obrigatório**: com `AI_MEMORY_AUTH_TOKEN` vazio o ai-memory sobe **sem autenticação**
@@ -133,4 +202,6 @@ na stack o token vem de `AI_MEMORY_AUTH_TOKEN`.
 | 404 no Traefik | serviço fora da `web` ou label ausente | conferir `deploy.labels` e a rede `web` |
 | 502 / Bad Gateway | serviço ainda subindo / porta errada | conferir porta interna `49374` e o status da task |
 | Busca sem embeddings | modelo baixado mas serviço não reiniciado | reiniciar o serviço uma vez |
+| Busca fraca em português | stopwords só em inglês e modelo padrão | ver [Busca em português](#busca-em-português-achados-e-sugestões) |
+| `database schema is newer than this ai-memory build` | imagem mais antiga que o banco migrado | voltar à versão nova ou restaurar o backup anterior |
 | `memory_consolidate disabled` no log | sem provedor LLM (modo zero-LLM) | normal; defina `AI_MEMORY_LLM_PROVIDER` + chave para consolidar |
