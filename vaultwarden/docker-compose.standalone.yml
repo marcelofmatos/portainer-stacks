@@ -1,0 +1,56 @@
+# Stack "vaultwarden" — cofre de senhas compatível com Bitwarden (SQLite) — variante Docker Compose
+# (host standalone). Variáveis e uso no README.
+# Pré-requisito: crie a rede externa do proxy (docker network create web).
+services:
+  app:
+    image: vaultwarden/server:${VAULTWARDEN_IMAGE_TAG:-1.37.5}
+    restart: unless-stopped
+    networks:
+      - default
+      - web
+    environment:
+      - DOMAIN=https://${VAULTWARDEN_FQDN}
+      - SIGNUPS_ALLOWED=${SIGNUPS_ALLOWED:-false} # cadastro aberto só enquanto cria a 1ª conta
+      - INVITATIONS_ALLOWED=${INVITATIONS_ALLOWED:-true}
+      - SHOW_PASSWORD_HINT=false
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-} # vazio = /admin desligado; use hash Argon2 (README)
+      # A imagem não inicia com SMTP_HOST vazio e o SMTP ligado: só ligue preenchendo os SMTP_*.
+      - _ENABLE_SMTP=${SMTP_ENABLED:-false}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_SECURITY=${SMTP_SECURITY:-starttls}
+      - SMTP_FROM=${SMTP_FROM:-}
+      - SMTP_USERNAME=${SMTP_USERNAME:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - TZ=${TZ:-America/Sao_Paulo}
+    volumes:
+      - vaultwarden-data:/data # banco SQLite, anexos, Sends e chaves RSA — faça backup (README)
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.vaultwarden.rule=Host(`${VAULTWARDEN_FQDN}`)
+      - traefik.http.routers.vaultwarden.entrypoints=websecure
+      - traefik.http.routers.vaultwarden.tls=true
+      - traefik.http.routers.vaultwarden.tls.certresolver=letsencryptresolver
+      - traefik.http.services.vaultwarden.loadbalancer.server.port=80
+      - traefik.docker.network=${PROXY_NET:-web}
+      # Forward-auth SÓ no /admin (no domínio inteiro quebra os apps e extensões). Ex.: authelia@docker
+      # - traefik.http.routers.vaultwarden-admin.rule=Host(`${VAULTWARDEN_FQDN}`) && PathPrefix(`/admin`)
+      # - traefik.http.routers.vaultwarden-admin.entrypoints=websecure
+      # - traefik.http.routers.vaultwarden-admin.tls=true
+      # - traefik.http.routers.vaultwarden-admin.tls.certresolver=letsencryptresolver
+      # - traefik.http.routers.vaultwarden-admin.service=vaultwarden
+      # - traefik.http.routers.vaultwarden-admin.middlewares=${VAULTWARDEN_ADMIN_MIDDLEWARE:-}
+      - caddy=${VAULTWARDEN_FQDN}
+      - caddy.reverse_proxy={{upstreams 80}}
+      - caddy.reverse_proxy.header_up=X-Real-IP {remote_host}
+
+networks:
+  web:
+    external: true
+    name: ${PROXY_NET:-web}
+  default:
+    driver: bridge
+
+volumes:
+  vaultwarden-data:
+    driver: local

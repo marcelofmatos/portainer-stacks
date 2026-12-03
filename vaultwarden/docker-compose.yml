@@ -1,0 +1,66 @@
+# Stack "vaultwarden" — cofre de senhas compatível com Bitwarden (SQLite) — Docker Swarm
+# Proxy: Traefik v3 na rede externa `web`, TLS Let's Encrypt (certresolver=letsencryptresolver).
+# Obrigatória: VAULTWARDEN_FQDN. Cadastro, /admin e SMTP vêm desligados.
+#
+# NOTA (volume em Swarm): o SQLite fica em volume LOCAL ao nó (não use NFS/CIFS). Em cluster
+# multi-worker, fixe o serviço definindo WORKER_HOSTNAME e descomentando o constraint de hostname.
+# Porte: Leve (128 MB → 512 MB RAM)
+# Hardware (1 réplica): mínimo 1 vCPU · 128 MB RAM · 1 GB disco · ideal 1 vCPU · 512 MB RAM · 10 GB disco
+services:
+  app:
+    image: vaultwarden/server:${VAULTWARDEN_IMAGE_TAG:-1.37.5}
+    networks:
+      - default
+      - web
+    environment:
+      - DOMAIN=https://${VAULTWARDEN_FQDN}
+      - SIGNUPS_ALLOWED=${SIGNUPS_ALLOWED:-false} # cadastro aberto só enquanto cria a 1ª conta
+      - INVITATIONS_ALLOWED=${INVITATIONS_ALLOWED:-true}
+      - SHOW_PASSWORD_HINT=false
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-} # vazio = /admin desligado; use hash Argon2 (README)
+      # A imagem não inicia com SMTP_HOST vazio e o SMTP ligado: só ligue preenchendo os SMTP_*.
+      - _ENABLE_SMTP=${SMTP_ENABLED:-false}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_SECURITY=${SMTP_SECURITY:-starttls}
+      - SMTP_FROM=${SMTP_FROM:-}
+      - SMTP_USERNAME=${SMTP_USERNAME:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - TZ=${TZ:-America/Sao_Paulo}
+    volumes:
+      - vaultwarden-data:/data # banco SQLite, anexos, Sends e chaves RSA — faça backup (README)
+    deploy:
+      mode: replicated
+      replicas: 1 # NÃO escale: SQLite e notificações são locais ao container
+      placement:
+        constraints:
+          - node.role == worker
+          # - node.hostname == ${WORKER_HOSTNAME:-}   # fixe em cluster multi-worker (volume local ao nó)
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.vaultwarden.rule=Host(`${VAULTWARDEN_FQDN}`)
+        - traefik.http.routers.vaultwarden.entrypoints=websecure
+        - traefik.http.routers.vaultwarden.tls=true
+        - traefik.http.routers.vaultwarden.tls.certresolver=letsencryptresolver
+        - traefik.http.services.vaultwarden.loadbalancer.server.port=80
+        # Forward-auth SÓ no /admin (no domínio inteiro quebra os apps e extensões). Ex.: authelia@swarm
+        # - traefik.http.routers.vaultwarden-admin.rule=Host(`${VAULTWARDEN_FQDN}`) && PathPrefix(`/admin`)
+        # - traefik.http.routers.vaultwarden-admin.entrypoints=websecure
+        # - traefik.http.routers.vaultwarden-admin.tls=true
+        # - traefik.http.routers.vaultwarden-admin.tls.certresolver=letsencryptresolver
+        # - traefik.http.routers.vaultwarden-admin.service=vaultwarden
+        # - traefik.http.routers.vaultwarden-admin.middlewares=${VAULTWARDEN_ADMIN_MIDDLEWARE:-}
+        - caddy=${VAULTWARDEN_FQDN}
+        - caddy.reverse_proxy={{upstreams 80}}
+        - caddy.reverse_proxy.header_up=X-Real-IP {remote_host}
+
+networks:
+  web:
+    external: true
+    name: ${PROXY_NET:-web}
+  default:
+    driver: overlay
+
+volumes:
+  vaultwarden-data:
+    driver: local

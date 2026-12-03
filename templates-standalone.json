@@ -4211,6 +4211,149 @@
           "default": "ldap"
         }
       ]
+    },
+    {
+      "type": 3,
+      "title": "vaultwarden — cofre de senhas (Bitwarden)",
+      "name": "vaultwarden",
+      "description": "Vaultwarden: servidor leve de cofre de senhas, compatível com os apps e extensões do Bitwarden. Um serviço, com SQLite em volume. Publicado via Traefik v3 com TLS.",
+      "note": "Requer a rede <code>web</code> e o DNS de <code>VAULTWARDEN_FQDN</code>. O cadastro vem <b>fechado</b>: veja no README como criar a 1ª conta. <b>Faça backup do volume</b>. <a href=\"https://github.com/marcelofmatos/portainer-stacks/blob/main/vaultwarden/README.md\" target=\"_blank\">📖 Documentação da stack</a>",
+      "categories": [
+        "security",
+        "authentication",
+        "Porte: Leve"
+      ],
+      "platform": "linux",
+      "logo": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/vaultwarden.png",
+      "repository": {
+        "url": "https://github.com/marcelofmatos/portainer-stacks",
+        "stackfile": "vaultwarden/docker-compose.standalone.yml"
+      },
+      "env": [
+        {
+          "name": "VAULTWARDEN_FQDN",
+          "label": "Domínio (FQDN)",
+          "description": "Ex.: cofre.exemplo.com"
+        },
+        {
+          "name": "SIGNUPS_ALLOWED",
+          "label": "Cadastro aberto",
+          "description": "Ligue só para criar a 1ª conta e desligue em seguida",
+          "default": "false",
+          "select": [
+            {
+              "text": "Não",
+              "value": "false",
+              "default": true
+            },
+            {
+              "text": "Sim",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "name": "INVITATIONS_ALLOWED",
+          "label": "Permitir convites",
+          "description": "Admins de organização podem convidar mesmo com o cadastro fechado",
+          "default": "true",
+          "select": [
+            {
+              "text": "Não",
+              "value": "false"
+            },
+            {
+              "text": "Sim",
+              "value": "true",
+              "default": true
+            }
+          ]
+        },
+        {
+          "name": "ADMIN_TOKEN",
+          "label": "Token do /admin",
+          "description": "Vazio = painel desligado. Use o hash Argon2 (veja o README)",
+          "default": ""
+        },
+        {
+          "name": "SMTP_ENABLED",
+          "label": "Enviar e-mails (SMTP)",
+          "description": "Se ligar, preencha todos os campos SMTP",
+          "default": "false",
+          "select": [
+            {
+              "text": "Não",
+              "value": "false",
+              "default": true
+            },
+            {
+              "text": "Sim",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "name": "SMTP_HOST",
+          "label": "Servidor SMTP",
+          "default": ""
+        },
+        {
+          "name": "SMTP_PORT",
+          "label": "Porta SMTP",
+          "default": "587"
+        },
+        {
+          "name": "SMTP_SECURITY",
+          "label": "Segurança SMTP",
+          "default": "starttls",
+          "select": [
+            {
+              "text": "STARTTLS (587)",
+              "value": "starttls",
+              "default": true
+            },
+            {
+              "text": "TLS direto (465)",
+              "value": "force_tls"
+            },
+            {
+              "text": "Sem criptografia",
+              "value": "off"
+            }
+          ]
+        },
+        {
+          "name": "SMTP_FROM",
+          "label": "Remetente",
+          "description": "Ex.: cofre@exemplo.com",
+          "default": ""
+        },
+        {
+          "name": "SMTP_USERNAME",
+          "label": "Usuário SMTP",
+          "default": ""
+        },
+        {
+          "name": "SMTP_PASSWORD",
+          "label": "Senha SMTP",
+          "default": ""
+        },
+        {
+          "name": "TZ",
+          "label": "Fuso horário",
+          "default": "America/Sao_Paulo"
+        },
+        {
+          "name": "VAULTWARDEN_IMAGE_TAG",
+          "label": "Versão da imagem",
+          "default": "1.37.5"
+        },
+        {
+          "name": "PROXY_NET",
+          "label": "Rede do proxy",
+          "default": "web"
+        }
+      ]
     }
   ]
 }
