@@ -12,6 +12,12 @@ services:
     networks:
       - default
       - web
+    # Acesso direto opcional (modo host publica 80 no nó, sem passar pelo Traefik).
+    # Descomente se precisar bypassar o proxy. Veja a nota no README sobre segurança.
+    # ports:                 # sugestão: 8170 -> porta 80 do container
+    #   - target: 80
+    #     published: ${VAULTWARDEN_EXTERNAL_PORT:-8170}
+    #     mode: host
     environment:
       - DOMAIN=https://${VAULTWARDEN_FQDN}
       - SIGNUPS_ALLOWED=${SIGNUPS_ALLOWED:-false} # cadastro aberto só enquanto cria a 1ª conta
@@ -26,6 +32,16 @@ services:
       - SMTP_FROM=${SMTP_FROM:-}
       - SMTP_USERNAME=${SMTP_USERNAME:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      # SSO (OpenID Connect): login pelo provedor de identidade (ex.: stack authelia). A senha
+      # mestra continua existindo: é ela que abre o cofre. Desligado por padrão.
+      - SSO_ENABLED=${SSO_ENABLED:-false}
+      - SSO_ONLY=${SSO_ONLY:-false} # true = esconde o login por e-mail + senha mestra
+      - SSO_AUTHORITY=${SSO_AUTHORITY:-} # URL do emissor, igual ao "issuer" do discovery
+      - SSO_CLIENT_ID=${SSO_CLIENT_ID:-}
+      - SSO_CLIENT_SECRET=${SSO_CLIENT_SECRET:-}
+      - SSO_SCOPES=${SSO_SCOPES:-email profile offline_access} # offline_access = refresh token
+      - SSO_PKCE=${SSO_PKCE:-true}
+      - SSO_SIGNUPS_MATCH_EMAIL=${SSO_SIGNUPS_MATCH_EMAIL:-true} # 1º login SSO liga à conta de mesmo e-mail
       - TZ=${TZ:-America/Sao_Paulo}
     volumes:
       - vaultwarden-data:/data # banco SQLite, anexos, Sends e chaves RSA — faça backup (README)

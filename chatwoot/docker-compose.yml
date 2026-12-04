@@ -49,9 +49,9 @@ services:
       - ENABLE_ACCOUNT_SIGNUP=${CHATWOOT_ENABLE_SIGNUP:-false}
     # Acesso direto opcional (modo host publica 3000 no nó, sem passar pelo Traefik).
     # Descomente se precisar bypassar o proxy. Veja a nota no README sobre segurança.
-    # ports:                 # sugestão: 8105 -> porta 3000 do container
+    # ports:                 # sugestão: 8171 -> porta 3000 do container
     #   - target: 3000
-    #     published: ${CHATWOOT_EXTERNAL_PORT:-8105}
+    #     published: ${CHATWOOT_EXTERNAL_PORT:-8171}
     #     mode: host
     volumes:
       - chatwoot-storage:/app/storage

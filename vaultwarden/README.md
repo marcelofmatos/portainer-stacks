@@ -46,9 +46,17 @@ sequenceDiagram
 | `SMTP_SECURITY` | não | `starttls` | `starttls`, `force_tls` ou `off` |
 | `SMTP_FROM` | não | vazio | remetente |
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | não | vazio | credenciais |
+| `SSO_ENABLED` | não | `false` | liga o login único via OpenID Connect (ver "Login único (SSO)") |
+| `SSO_ONLY` | não | `false` | esconde o login por e-mail + senha mestra; ligue só depois de validar o SSO |
+| `SSO_AUTHORITY` | não | vazio | URL do emissor OIDC, igual ao `issuer` de `/.well-known/openid-configuration` |
+| `SSO_CLIENT_ID` / `SSO_CLIENT_SECRET` | não | vazio | credenciais do cliente cadastrado no provedor |
+| `SSO_SCOPES` | não | `email profile offline_access` | escopos; `offline_access` traz o refresh token |
+| `SSO_PKCE` | não | `true` | PKCE no fluxo de autorização |
+| `SSO_SIGNUPS_MATCH_EMAIL` | não | `true` | no 1º login SSO, liga à conta existente com o mesmo e-mail |
 | `TZ` | não | `America/Sao_Paulo` | fuso horário |
 | `VAULTWARDEN_IMAGE_TAG` | não | `1.37.5` | versão da imagem |
 | `PROXY_NET` | não | `web` | rede externa do proxy |
+| `VAULTWARDEN_EXTERNAL_PORT` | não | `8170` | porta de acesso direto (bypass do Traefik), se descomentada |
 | `VAULTWARDEN_ADMIN_MIDDLEWARE` | não | — | middleware do `/admin` (descomente o router no compose) |
 | `WORKER_HOSTNAME` | não | — | nó do serviço (Swarm multi-worker; descomente o constraint) |
 
@@ -81,6 +89,27 @@ docker run --rm -it vaultwarden/server:1.37.5 /vaultwarden hash
 Salvar configurações no `/admin` cria `/data/config.json`, que **passa a prevalecer sobre as envs** e
 guarda a senha SMTP em texto puro. Para proteger o painel com forward-auth, descomente o router
 `vaultwarden-admin`. Não aplique forward-auth ao domínio inteiro: quebra os apps e extensões.
+
+### Login único (SSO)
+O Vaultwarden aceita login por um provedor OpenID Connect (ex.: stack `authelia`, que pode buscar os
+usuários num LDAP). A **senha mestra continua existindo**: o SSO só identifica a pessoa, e a senha
+mestra é que abre o cofre, já que ele é criptografado no navegador.
+
+1. Cadastre no provedor um cliente confidencial com PKCE (S256), escopos
+   `openid email profile offline_access`, grants `authorization_code` + `refresh_token` e redirect
+   `https://VAULTWARDEN_FQDN/identity/connect/oidc-signin`.
+2. Preencha `SSO_AUTHORITY` (exatamente o `issuer` do provedor), `SSO_CLIENT_ID` e
+   `SSO_CLIENT_SECRET`, ligue `SSO_ENABLED=true` e atualize a stack.
+3. A tela de login ganha o botão **Usar login único**. O provedor precisa mandar o e-mail do usuário
+   como verificado (`email_verified`), senão o primeiro login é recusado.
+4. Depois de validar, `SSO_ONLY=true` tira o login por e-mail + senha mestra da tela.
+
+O vínculo fica no par emissor + `sub` do provedor: trocar a URL do provedor quebra os vínculos.
+
+### Acesso direto (sem Traefik)
+Descomente o bloco `ports:` do compose para publicar a porta `8170` no host. O acesso é **HTTP sem
+TLS** e não passa pelo forward-auth do `/admin`: restrinja a porta por firewall ou use-a só atrás de
+outro proxy com HTTPS. O cofre web exige HTTPS no navegador (exceto em `localhost`).
 
 ### Backup
 Não copie o `db.sqlite3` em uso. Gere antes uma cópia consistente, dentro do container:
