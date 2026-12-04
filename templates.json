@@ -4344,6 +4344,96 @@
           "default": ""
         },
         {
+          "name": "SSO_ENABLED",
+          "label": "Login único (SSO)",
+          "description": "Liga o botão \"Usar login único\" via OpenID Connect (veja o README)",
+          "default": "false",
+          "select": [
+            {
+              "text": "Não",
+              "value": "false",
+              "default": true
+            },
+            {
+              "text": "Sim",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "name": "SSO_ONLY",
+          "label": "Só SSO",
+          "description": "Esconde o login por e-mail + senha mestra. Ligue só depois de validar o SSO",
+          "default": "false",
+          "select": [
+            {
+              "text": "Não",
+              "value": "false",
+              "default": true
+            },
+            {
+              "text": "Sim",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "name": "SSO_AUTHORITY",
+          "label": "Emissor OIDC",
+          "description": "Ex.: https://auth.exemplo.com (igual ao \"issuer\" do discovery)",
+          "default": ""
+        },
+        {
+          "name": "SSO_CLIENT_ID",
+          "label": "ID do cliente OIDC",
+          "default": ""
+        },
+        {
+          "name": "SSO_CLIENT_SECRET",
+          "label": "Segredo do cliente OIDC",
+          "default": ""
+        },
+        {
+          "name": "SSO_SCOPES",
+          "label": "Escopos OIDC",
+          "description": "offline_access dá refresh token (a sessão não cai ao expirar o access token)",
+          "default": "email profile offline_access"
+        },
+        {
+          "name": "SSO_PKCE",
+          "label": "PKCE",
+          "description": "PKCE no fluxo de autorização",
+          "default": "true",
+          "select": [
+            {
+              "text": "Não",
+              "value": "false"
+            },
+            {
+              "text": "Sim",
+              "value": "true",
+              "default": true
+            }
+          ]
+        },
+        {
+          "name": "SSO_SIGNUPS_MATCH_EMAIL",
+          "label": "Vincular por e-mail",
+          "description": "No 1º login SSO, liga à conta existente com o mesmo e-mail",
+          "default": "true",
+          "select": [
+            {
+              "text": "Não",
+              "value": "false"
+            },
+            {
+              "text": "Sim",
+              "value": "true",
+              "default": true
+            }
+          ]
+        },
+        {
           "name": "TZ",
           "label": "Fuso horário",
           "default": "America/Sao_Paulo"
