@@ -23,7 +23,7 @@ flowchart LR
 | Variável | Obrigatória | Default | Descrição |
 |---|---|---|---|
 | `ROUTECENSUS_FQDN` | sim | — | Domínio público, ex.: `routes.exemplo.com` |
-| `ROUTECENSUS_AUTH_MIDDLEWARE` | sim | — | Middleware de autenticação do Traefik, ex.: `authelia@swarm` (ou um `basicAuth` seu). Vazio = router recusado (404) |
+| `ROUTECENSUS_AUTH_MIDDLEWARE` | sim | — | Middleware de autenticação do Traefik, ex.: `authelia@swarm` (ou um `basicAuth` seu). Sem valor, o default `auth-required-not-configured` não existe e o Traefik desativa o router (404) |
 | `TRAEFIK_INSTANCES` | sim | — | `nome=url_base` separados por vírgula (url da API/dashboard, sem `/dashboard`) |
 | `TRAEFIK_USER` | sim | — | Usuário Basic Auth da API (vale para todas as instâncias) |
 | `TRAEFIK_PASSWORD` | sim | — | Senha Basic Auth da API (segredo) |
@@ -46,7 +46,7 @@ bloco `environment` do compose (há um exemplo comentado).
 - Rede `web` com o Traefik v3 (stack `balancer`) e DNS do `ROUTECENSUS_FQDN` apontando para o host.
 - API de cada instância monitorada acessível a partir do nó (em geral `https://traefik.<host>` com Basic Auth).
 - **Autenticação (obrigatória):** o app não tem login próprio e expõe o inventário de domínios, por isso o
-  router **sempre** passa por `ROUTECENSUS_AUTH_MIDDLEWARE` — se vazio, o Traefik recusa o router (falha fechado).
+  router **sempre** passa por `ROUTECENSUS_AUTH_MIDDLEWARE` — sem valor, o default é um middleware inexistente e o Traefik desativa o router (falha fechado; um valor vazio deixaria o router aberto).
   Com a stack `authelia`: `ROUTECENSUS_AUTH_MIDDLEWARE=authelia@swarm` e `AUTH_LOGOUT_URL`. O Authelia precisa de uma regra
   `access_control` para o `ROUTECENSUS_FQDN` e de repassar `Remote-User`, `Remote-Name`, `Remote-Email`,
   `Remote-Groups` (`authResponseHeaders`) — o cabeçalho mostra "Logado como" e o link Sair.

@@ -4476,7 +4476,7 @@
         {
           "name": "ROUTECENSUS_AUTH_MIDDLEWARE",
           "label": "Middleware de autenticação",
-          "description": "Obrigatório (sem ele o router é recusado). Ex.: authelia@swarm (stack authelia) ou um basicAuth"
+          "description": "Obrigatório (sem ele o router fica desativado). Ex.: authelia@swarm (stack authelia) ou um basicAuth"
         },
         {
           "name": "TRAEFIK_INSTANCES",

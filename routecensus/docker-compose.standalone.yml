@@ -7,7 +7,7 @@
 #               TRAEFIK_PASSWORD.
 #
 # SEM autenticação própria: o router SEMPRE passa por ROUTECENSUS_AUTH_MIDDLEWARE (ex.: authelia@docker).
-# Vazio = o Traefik recusa o router (404), nunca expõe o inventário aberto — ver README.
+# Sem valor, aponta para um middleware inexistente: o Traefik desativa o router (404), nunca expõe o inventário aberto — ver README.
 # Porte: Leve (64–128 MB RAM)
 services:
   app:
@@ -40,7 +40,7 @@ services:
       - traefik.http.routers.routecensus.tls.certresolver=letsencryptresolver
       - traefik.http.services.routecensus.loadbalancer.server.port=3000
       # Autenticação obrigatória (falha fechado): forward-auth da stack authelia ou um basicAuth
-      - traefik.http.routers.routecensus.middlewares=${ROUTECENSUS_AUTH_MIDDLEWARE}
+      - traefik.http.routers.routecensus.middlewares=${ROUTECENSUS_AUTH_MIDDLEWARE:-auth-required-not-configured}
 
 networks:
   web:
