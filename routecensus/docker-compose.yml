@@ -5,10 +5,12 @@
 # Lê as APIs de uma ou mais instâncias Traefik (v1, v2 ou v3), lista os domínios de cada
 # router, testa o certificado servido (TLS no IP da instância, SNI = endereço) e mostra o
 # provedor DNS de cada domínio. Sem estado em disco: a varredura fica em memória.
-# Obrigatórias: ROUTECENSUS_FQDN, TRAEFIK_INSTANCES, TRAEFIK_USER, TRAEFIK_PASSWORD.
+# Obrigatórias: ROUTECENSUS_FQDN, ROUTECENSUS_AUTH_MIDDLEWARE, TRAEFIK_INSTANCES, TRAEFIK_USER,
+#               TRAEFIK_PASSWORD.
 #
-# SEM autenticação própria: expõe o inventário de domínios. Publique atrás de forward-auth
-# (stack `authelia`) descomentando a label de middleware abaixo — ver README.
+# SEM autenticação própria: o router SEMPRE passa por um middleware de autenticação
+# (ROUTECENSUS_AUTH_MIDDLEWARE, ex.: authelia@swarm). Vazio = o Traefik recusa o router (404),
+# nunca expõe o inventário aberto — ver README.
 # Porte: Leve (64–128 MB RAM)
 services:
   app:
@@ -46,8 +48,8 @@ services:
         - traefik.http.routers.routecensus.tls=true
         - traefik.http.routers.routecensus.tls.certresolver=letsencryptresolver
         - traefik.http.services.routecensus.loadbalancer.server.port=3000
-        # Forward-auth (stack authelia): descomente e defina ROUTECENSUS_AUTH_MIDDLEWARE=authelia@swarm
-        # - traefik.http.routers.routecensus.middlewares=${ROUTECENSUS_AUTH_MIDDLEWARE:-}
+        # Autenticação obrigatória (falha fechado): forward-auth da stack authelia ou um basicAuth
+        - traefik.http.routers.routecensus.middlewares=${ROUTECENSUS_AUTH_MIDDLEWARE}
 
 networks:
   web:

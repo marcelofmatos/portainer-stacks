@@ -4450,7 +4450,7 @@
       "title": "routecensus — inventário de rotas do Traefik",
       "name": "routecensus",
       "description": "Inventário dos domínios publicados em uma ou mais instâncias Traefik (v1, v2, v3): router, instância, certificado servido (emitido, expirando, expirado, default) e provedor DNS de cada domínio. Sem estado em disco.",
-      "note": "Requer a rede `web` (stack balancer) e acesso à API das instâncias Traefik (Basic Auth). <b>Sem login próprio</b>: publique atrás da stack <code>authelia</code> (label de middleware comentada no compose). <a href=\"https://github.com/marcelofmatos/portainer-stacks/blob/main/routecensus/README.md\" target=\"_blank\">📖 Documentação da stack</a>",
+      "note": "Requer a rede `web` (stack balancer) e acesso à API das instâncias Traefik (Basic Auth). <b>Sem login próprio</b>: exige um middleware de autenticação do Traefik (ex.: forward-auth da stack <code>authelia</code>). <a href=\"https://github.com/marcelofmatos/portainer-stacks/blob/main/routecensus/README.md\" target=\"_blank\">📖 Documentação da stack</a>",
       "categories": [
         "networking",
         "monitoring",
@@ -4467,6 +4467,11 @@
           "name": "ROUTECENSUS_FQDN",
           "label": "Domínio (FQDN)",
           "description": "Ex.: routes.exemplo.com"
+        },
+        {
+          "name": "ROUTECENSUS_AUTH_MIDDLEWARE",
+          "label": "Middleware de autenticação",
+          "description": "Obrigatório (sem ele o router é recusado). Ex.: authelia@docker (stack authelia) ou um basicAuth"
         },
         {
           "name": "TRAEFIK_INSTANCES",
