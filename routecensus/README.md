@@ -39,6 +39,12 @@ flowchart LR
 maiúsculas) sobrescrevem a padrão. Como o Swarm só repassa as variáveis listadas, acrescente-as no
 bloco `environment` do compose (há um exemplo comentado).
 
+**Instância no mesmo cluster (2.4.0+):** de dentro do cluster, o IP público do próprio Traefik costuma não
+responder (sem *hairpin NAT*). Aponte essa instância pela API interna (ex.: `edge=http://balancer_traefik:8080`,
+com `--api.insecure`) e informe `TRAEFIK_<NOME>_PUBLIC_URL` (endereço público exibido no card; o IP público sai
+do DNS dele) e, se preciso, `TRAEFIK_<NOME>_PUBLIC_IP`. O teste de certificado vai pelo endereço interno.
+Também precisam constar no bloco `environment` (exemplo comentado).
+
 > **Acesso direto (`ports:`)**: HTTP sem TLS e **sem forward-auth** — só para diagnóstico em rede confiável.
 
 ## Pré-requisitos
@@ -66,6 +72,7 @@ Via `docker compose` (fora do Portainer): `cp .env.example .env`, preencha e
 |---|---|---|
 | Instância "sem acesso" | API respondeu 401/403 | conferir `TRAEFIK_USER`/`TRAEFIK_PASSWORD` (ou a credencial por instância) |
 | Instância "offline" | URL da API errada ou inacessível do nó | testar `curl <url>/api/version` de dentro do container |
-| Todos os certificados da **própria** instância com "erro" | o app roda atrás desse mesmo Traefik e a rede não faz *hairpin NAT* (o nó não alcança o próprio IP público) | apontar a instância pela URL/IP interno ou rodar o app em outro host |
+| Todos os certificados da **própria** instância com "erro" | o app roda atrás desse mesmo Traefik e a rede não faz *hairpin NAT* (o nó não alcança o próprio IP público) | apontar a instância pela API interna + `TRAEFIK_<NOME>_PUBLIC_URL` (ver "Instância no mesmo cluster") |
+| Card mostra o nome interno (`balancer_traefik`) e "IP não resolvido" | instância apontada pela URL interna sem endereço público | definir `TRAEFIK_<NOME>_PUBLIC_URL` (imagem 2.4.0+) |
 | Provedor DNS "—" | NS não resolvidos pelos `DNS_SERVERS` | usar resolvers públicos (default) |
 | Redirect em loop / 401 na API | sessão do forward-auth expirada | recarregar a página (o front reabre o login) |

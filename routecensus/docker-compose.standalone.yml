@@ -23,6 +23,10 @@ services:
       # Credencial por instância (sobrescreve a padrão): acrescente aqui, ex.:
       # - TRAEFIK_EDGE_USER=${TRAEFIK_EDGE_USER}
       # - TRAEFIK_EDGE_PASSWORD=${TRAEFIK_EDGE_PASSWORD}
+      # Instância no mesmo cluster acessada por URL interna (ex.: edge=http://balancer_traefik:8080):
+      # endereço público exibido no card (o IP público sai do DNS dele) e, opcional, IP(s) explícitos (2.4.0+)
+      # - TRAEFIK_EDGE_PUBLIC_URL=${TRAEFIK_EDGE_PUBLIC_URL}
+      # - TRAEFIK_EDGE_PUBLIC_IP=${TRAEFIK_EDGE_PUBLIC_IP}
       - DNS_SERVERS=${DNS_SERVERS:-1.1.1.1,8.8.8.8}
       - REFRESH_MINUTES=${REFRESH_MINUTES:-30}
       - CERT_WARN_DAYS=${CERT_WARN_DAYS:-15}
