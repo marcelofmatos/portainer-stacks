@@ -1,0 +1,48 @@
+# Stack "routecensus" — variante Docker Compose (host standalone)
+# Pré-requisito: a rede do proxy existe (`docker network create web`) e o Traefik v3 está nela.
+# Imagem pública: ghcr.io/marcelofmatos/routecensus (repo marcelofmatos/routecensus).
+#
+# Inventário dos endereços publicados em instâncias Traefik: domínios, certificado e provedor DNS.
+# Obrigatórias: ROUTECENSUS_FQDN, TRAEFIK_INSTANCES, TRAEFIK_USER, TRAEFIK_PASSWORD.
+#
+# SEM autenticação própria: publique atrás de forward-auth (stack `authelia`) — ver README.
+# Porte: Leve (64–128 MB RAM)
+services:
+  app:
+    image: ghcr.io/marcelofmatos/routecensus:${ROUTECENSUS_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    networks:
+      - default
+      - web
+    environment:
+      - TRAEFIK_INSTANCES=${TRAEFIK_INSTANCES}
+      - TRAEFIK_USER=${TRAEFIK_USER}
+      - TRAEFIK_PASSWORD=${TRAEFIK_PASSWORD}
+      # Credencial por instância (sobrescreve a padrão): acrescente aqui, ex.:
+      # - TRAEFIK_EDGE_USER=${TRAEFIK_EDGE_USER}
+      # - TRAEFIK_EDGE_PASSWORD=${TRAEFIK_EDGE_PASSWORD}
+      - DNS_SERVERS=${DNS_SERVERS:-1.1.1.1,8.8.8.8}
+      - REFRESH_MINUTES=${REFRESH_MINUTES:-30}
+      - CERT_WARN_DAYS=${CERT_WARN_DAYS:-15}
+      - AUTH_LOGOUT_URL=${AUTH_LOGOUT_URL:-}
+    # Acesso direto opcional (publica a porta no host, sem passar pelo Traefik).
+    # Descomente se precisar bypassar o proxy. Veja a nota no README sobre segurança.
+    # ports:                 # sugestão: 8172 -> porta 3000 do container
+    #   - "${ROUTECENSUS_EXTERNAL_PORT:-8172}:3000"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${PROXY_NET:-web}
+      - traefik.http.routers.routecensus.rule=Host(`${ROUTECENSUS_FQDN}`)
+      - traefik.http.routers.routecensus.entrypoints=websecure
+      - traefik.http.routers.routecensus.tls=true
+      - traefik.http.routers.routecensus.tls.certresolver=letsencryptresolver
+      - traefik.http.services.routecensus.loadbalancer.server.port=3000
+      # Forward-auth (stack authelia): descomente e defina ROUTECENSUS_AUTH_MIDDLEWARE (ex.: authelia@docker)
+      # - traefik.http.routers.routecensus.middlewares=${ROUTECENSUS_AUTH_MIDDLEWARE:-}
+
+networks:
+  web:
+    external: true
+    name: ${PROXY_NET:-web}
+  default:
+    driver: bridge

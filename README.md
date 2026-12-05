@@ -65,6 +65,7 @@ Porte das stacks (por RAM, do mínimo ao ideal):
 | [`balancer`](balancer/) | Reverse proxy Traefik v3 + TLS Let's Encrypt | [README](balancer/README.md) |
 | [`caddy`](caddy/) | Reverse proxy Caddy 2 + HTTPS automático (alternativa ao `balancer`) | [README](caddy/README.md) |
 | [`error-pages`](error-pages/) | Páginas de erro customizadas (middleware do Traefik) | [README](error-pages/README.md) |
+| [`routecensus`](routecensus/) | Inventário dos domínios das instâncias Traefik: certificado e provedor DNS de cada um | [README](routecensus/README.md) |
 | [`swarmprom`](swarmprom/) | Monitoramento Swarm (Prometheus/Grafana/cAdvisor/node-exporter) | [README](swarmprom/README.md) |
 | [`grafana`](grafana/) | Grafana só (dashboards; traga seus datasources) | [README](grafana/README.md) |
 | [`zabbix`](zabbix/) | Monitoramento (server+web+agent) — usa `postgres-pgvector` | [README](zabbix/README.md) |

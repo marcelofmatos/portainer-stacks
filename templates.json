@@ -4449,6 +4449,67 @@
           "default": "web"
         }
       ]
+    },
+    {
+      "type": 2,
+      "title": "routecensus — inventário de rotas do Traefik",
+      "name": "routecensus",
+      "description": "Inventário dos domínios publicados em uma ou mais instâncias Traefik (v1, v2, v3): router, instância, certificado servido (emitido, expirando, expirado, default) e provedor DNS de cada domínio. Sem estado em disco.",
+      "note": "Requer a rede `web` (stack balancer) e acesso à API das instâncias Traefik (Basic Auth). <b>Sem login próprio</b>: publique atrás da stack <code>authelia</code> (label de middleware comentada no compose). <a href=\"https://github.com/marcelofmatos/portainer-stacks/blob/main/routecensus/README.md\" target=\"_blank\">📖 Documentação da stack</a>",
+      "categories": [
+        "networking",
+        "monitoring",
+        "Porte: Leve"
+      ],
+      "platform": "linux",
+      "logo": "https://cdn.jsdelivr.net/gh/marcelofmatos/routecensus/app/public/favicon.svg",
+      "repository": {
+        "url": "https://github.com/marcelofmatos/portainer-stacks",
+        "stackfile": "routecensus/docker-compose.yml"
+      },
+      "env": [
+        {
+          "name": "ROUTECENSUS_FQDN",
+          "label": "Domínio (FQDN)",
+          "description": "Ex.: routes.exemplo.com"
+        },
+        {
+          "name": "TRAEFIK_INSTANCES",
+          "label": "Instâncias Traefik",
+          "description": "nome=url_base separados por vírgula, ex.: prod=https://traefik.exemplo.com,edge=https://traefik.edge.exemplo.com"
+        },
+        {
+          "name": "TRAEFIK_USER",
+          "label": "Usuário da API do Traefik",
+          "description": "Basic Auth, vale para todas as instâncias"
+        },
+        {
+          "name": "TRAEFIK_PASSWORD",
+          "label": "Senha da API do Traefik",
+          "description": "Basic Auth (segredo)"
+        },
+        {
+          "name": "DNS_SERVERS",
+          "label": "Resolvers DNS",
+          "default": "1.1.1.1,8.8.8.8"
+        },
+        {
+          "name": "REFRESH_MINUTES",
+          "label": "Revarredura automática (min, 0 = manual)",
+          "default": "30"
+        },
+        {
+          "name": "CERT_WARN_DAYS",
+          "label": "Aviso de expiração (dias)",
+          "default": "15"
+        },
+        {
+          "name": "AUTH_LOGOUT_URL",
+          "label": "URL de logout do forward-auth",
+          "description": "Link Sair, ex.: https://auth.exemplo.com/logout",
+          "default": ""
+        }
+      ]
     }
   ]
 }

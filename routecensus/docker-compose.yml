@@ -1,0 +1,57 @@
+# Stack "routecensus" — inventário dos endereços publicados em instâncias Traefik (Docker Swarm)
+# Proxy: Traefik v3 na rede externa `web`, TLS Let's Encrypt (certresolver=letsencryptresolver).
+# Imagem pública: ghcr.io/marcelofmatos/routecensus (repo marcelofmatos/routecensus).
+#
+# Lê as APIs de uma ou mais instâncias Traefik (v1, v2 ou v3), lista os domínios de cada
+# router, testa o certificado servido (TLS no IP da instância, SNI = endereço) e mostra o
+# provedor DNS de cada domínio. Sem estado em disco: a varredura fica em memória.
+# Obrigatórias: ROUTECENSUS_FQDN, TRAEFIK_INSTANCES, TRAEFIK_USER, TRAEFIK_PASSWORD.
+#
+# SEM autenticação própria: expõe o inventário de domínios. Publique atrás de forward-auth
+# (stack `authelia`) descomentando a label de middleware abaixo — ver README.
+# Porte: Leve (64–128 MB RAM)
+services:
+  app:
+    image: ghcr.io/marcelofmatos/routecensus:${ROUTECENSUS_IMAGE_TAG:-latest}
+    networks:
+      - default
+      - web
+    environment:
+      - TRAEFIK_INSTANCES=${TRAEFIK_INSTANCES}
+      - TRAEFIK_USER=${TRAEFIK_USER}
+      - TRAEFIK_PASSWORD=${TRAEFIK_PASSWORD}
+      # Credencial por instância (sobrescreve a padrão): acrescente aqui, ex.:
+      # - TRAEFIK_EDGE_USER=${TRAEFIK_EDGE_USER}
+      # - TRAEFIK_EDGE_PASSWORD=${TRAEFIK_EDGE_PASSWORD}
+      - DNS_SERVERS=${DNS_SERVERS:-1.1.1.1,8.8.8.8}
+      - REFRESH_MINUTES=${REFRESH_MINUTES:-30}
+      - CERT_WARN_DAYS=${CERT_WARN_DAYS:-15}
+      - AUTH_LOGOUT_URL=${AUTH_LOGOUT_URL:-}
+    # Acesso direto opcional (modo host publica 3000 no nó, sem passar pelo Traefik).
+    # Descomente se precisar bypassar o proxy. Veja a nota no README sobre segurança.
+    # ports:                 # sugestão: 8172 -> porta 3000 do container
+    #   - target: 3000
+    #     published: ${ROUTECENSUS_EXTERNAL_PORT:-8172}
+    #     mode: host
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == worker
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.routecensus.rule=Host(`${ROUTECENSUS_FQDN}`)
+        - traefik.http.routers.routecensus.entrypoints=websecure
+        - traefik.http.routers.routecensus.tls=true
+        - traefik.http.routers.routecensus.tls.certresolver=letsencryptresolver
+        - traefik.http.services.routecensus.loadbalancer.server.port=3000
+        # Forward-auth (stack authelia): descomente e defina ROUTECENSUS_AUTH_MIDDLEWARE=authelia@swarm
+        # - traefik.http.routers.routecensus.middlewares=${ROUTECENSUS_AUTH_MIDDLEWARE:-}
+
+networks:
+  web:
+    external: true
+    name: ${PROXY_NET:-web}
+  default:
+    driver: overlay
