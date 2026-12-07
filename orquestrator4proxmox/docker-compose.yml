@@ -30,10 +30,21 @@ services:
       - LDAP_REQUIRED_GROUP=${LDAP_REQUIRED_GROUP:-}
       - JWT_SECRET=${JWT_SECRET}
       - SESSION_TTL=${SESSION_TTL:-8h}
+      # Worker de fila (opcional): sem QUEUE_PROFILE_FILE o worker não inicia.
+      - QUEUE_PROFILE_FILE=${QUEUE_PROFILE_FILE:-}
+      - QUEUE_URL=${QUEUE_URL:-}
+      - QUEUE_TOKEN=${QUEUE_TOKEN:-}
     networks:
       - default
       - web
       - ldap
+    # Dá tempo ao worker de fila de terminar um clone em andamento antes do SIGKILL.
+    stop_grace_period: 5m
+    # Perfil do worker de fila: crie o config no Swarm/Portainer e descomente
+    # (aqui e em `configs:` no fim), com QUEUE_PROFILE_FILE=/etc/o4p/queue-profile.yaml.
+    # configs:
+    #   - source: o4p_queue_profile
+    #     target: /etc/o4p/queue-profile.yaml
     # Acesso direto opcional (modo host publica 8080 no nó, sem passar pelo Traefik).
     # Descomente se precisar bypassar o proxy. Veja a nota no README sobre segurança.
     # ports:                 # sugestão: 8143 -> porta 8080 do container
@@ -63,3 +74,8 @@ networks:
     name: ${LDAP_NET:-ldap}
   default:
     driver: overlay
+
+# configs:
+#   o4p_queue_profile:
+#     external: true
+#     name: ${QUEUE_PROFILE_CONFIG:-o4p_queue_profile}
