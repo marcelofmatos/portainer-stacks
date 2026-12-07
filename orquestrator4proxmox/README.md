@@ -49,6 +49,9 @@ para ser publicado pelo Traefik. A API do Proxmox é alcançada por HTTPS (rede 
 | `LDAP_BIND_DN` | não | `uid=admin,ou=people,dc=example,dc=com` | Conta de bind |
 | `LDAP_REQUIRED_GROUP` | não | (vazio) | Restringe login a um grupo |
 | `SESSION_TTL` | não | `8h` | Duração da sessão |
+| `QUEUE_PROFILE_FILE` | não | (vazio) | Caminho do perfil YAML do worker de fila dentro do container; vazio = worker desligado |
+| `QUEUE_URL` | não | (vazio) | URL da fila, usada no perfil como `${env:QUEUE_URL}` |
+| `QUEUE_TOKEN` | não | (vazio) | Token da fila, usado no perfil como `${env:QUEUE_TOKEN}` (segredo) |
 | `PROXY_NET` | não | `web` | Rede externa do Traefik |
 | `LDAP_NET` | não | `ldap` | Rede externa do LDAP |
 
@@ -66,6 +69,30 @@ para ser publicado pelo Traefik. A API do Proxmox é alcançada por HTTPS (rede 
 2. Aponte o DNS de `APP_FQDN` para o proxy e acesse `https://APP_FQDN`.
 3. Logue com um usuário do LLDAP. Os operadores só veem VMs com a tag `PROXMOX_CLIENT_TAG`.
 4. As VMs criadas pelo painel recebem a tag de cliente automaticamente.
+
+## Worker de fila (opcional)
+
+O worker consome uma fila HTTP definida por um perfil YAML e cria a VM de cada pedido no Proxmox.
+Fica **desligado** a menos que `QUEUE_PROFILE_FILE` aponte para um perfil com `enabled: true`.
+
+1. Crie o config do Swarm `o4p_queue_profile` a partir de `docs/queue-profiles/neurama-hub.example.yaml`
+   (no repositório do orquestrator4proxmox), ajustando ao seu ambiente.
+2. Descomente os dois blocos `configs` do `docker-compose.yml` (no serviço `app` e no fim do arquivo) e
+   defina `QUEUE_PROFILE_FILE=/etc/o4p/queue-profile.yaml`. O nome do config pode ser trocado por `QUEUE_PROFILE_CONFIG`.
+3. Preencha `QUEUE_URL` e `QUEUE_TOKEN`. Segredos entram no perfil sempre via `${env:NOME}`, nunca inline.
+
+Comportamento no boot:
+
+- `QUEUE_PROFILE_FILE` vazio ou perfil com `enabled: false`: worker desligado.
+- Variável definida apontando para arquivo inexistente: o boot aborta.
+- Perfil habilitado e inválido: o boot aborta, nomeando a chave inválida.
+
+Requisitos:
+
+- **Standalone:** em `docker-compose.standalone.yml` não há `configs`; salve o perfil como `./queue-profile.yaml` e descomente o bind-mount `./queue-profile.yaml:/etc/o4p/queue-profile.yaml:ro`.
+- **Rede:** o container precisa alcançar os DNS listados em `unique_check.dns` do perfil (checagem de unicidade do nome).
+- **`stop_grace_period: 5m`:** deve cobrir o tempo de clone mais o `guest_agent_timeout_s` (padrão 300 s), para que
+  um pedido em andamento termine antes do SIGKILL num redeploy.
 
 ## Troubleshooting
 

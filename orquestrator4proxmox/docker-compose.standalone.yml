@@ -31,6 +31,15 @@ services:
       - LDAP_REQUIRED_GROUP=${LDAP_REQUIRED_GROUP:-}
       - JWT_SECRET=${JWT_SECRET}
       - SESSION_TTL=${SESSION_TTL:-8h}
+      # Worker de fila (opcional): sem QUEUE_PROFILE_FILE o worker não inicia.
+      - QUEUE_PROFILE_FILE=${QUEUE_PROFILE_FILE:-}
+      - QUEUE_URL=${QUEUE_URL:-}
+      - QUEUE_TOKEN=${QUEUE_TOKEN:-}
+    # Dá tempo ao worker de fila de terminar um clone em andamento antes do SIGKILL.
+    stop_grace_period: 5m
+    # Perfil do worker de fila: descomente e use QUEUE_PROFILE_FILE=/etc/o4p/queue-profile.yaml.
+    # volumes:
+    #   - ./queue-profile.yaml:/etc/o4p/queue-profile.yaml:ro
     # Acesso direto opcional (publica a porta no host, sem passar pelo Traefik).
     # Descomente se precisar bypassar o proxy. Veja a nota no README sobre segurança.
     # ports:                 # sugestão: 8143 -> porta 8080 do container
