@@ -89,6 +89,7 @@ Comportamento no boot:
 
 Requisitos:
 
+- **Standalone:** em `docker-compose.standalone.yml` não há `configs`; salve o perfil como `./queue-profile.yaml` e descomente o bind-mount `./queue-profile.yaml:/etc/o4p/queue-profile.yaml:ro`.
 - **Rede:** o container precisa alcançar os DNS listados em `unique_check.dns` do perfil (checagem de unicidade do nome).
 - **`stop_grace_period: 5m`:** deve cobrir o tempo de clone mais o `guest_agent_timeout_s` (padrão 300 s), para que
   um pedido em andamento termine antes do SIGKILL num redeploy.
